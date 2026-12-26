@@ -6,8 +6,11 @@
 - **Quick setup.** One click for Everyone, Enemies only, Enemy healers, All healers or My target only
 - **Choose who gets icons for each side.** Set enemies, your group and other friendly players to Everyone, Healers only or Nobody, so you can mark only the enemy's healers and still see your whole group
 - **Known healers list.** See everyone ClassMarks has on file as a healer, mark or unmark your target with a button, and remove anyone it got wrong
-- **Better preview.** It now shows an enemy healer, an enemy DPS, your healer and your tank, and follows your Who choices. It's drawn by the same code as real nameplates, so what you see is what you get
-- The setup check is shorter, and its login reminder can be switched on and off under More
+- **A key to mark healers.** Put your mouse over a player and press it to mark them as a healer, and again to unmark them. Set it under Healers, or in the game's Keybindings under ClassMarks
+- **Setup check finds the most common problem.** It now looks at the game's "Always Show Nameplates" setting. With that off, most players have no nameplate out of combat, so no icons. The Setup check button is at the top of the options, and a warning shows there while nameplates are hidden
+- **Better preview.** It now shows an enemy healer, an enemy DPS, your healer, your tank and your DPS, and follows your Who choices. It's drawn by the same code as real nameplates, so what you see is what you get
+- The setup check opens at login while the game hides nameplates. Switch that off under More
+- Fixed: slider knobs sat too far to the right
 - `Settings.lua` is gone. It was a workaround for a beta that didn't save settings. If you still have the file, you can delete it
 - This version adds new files, so restart the game after updating. `/reload` isn't enough
 

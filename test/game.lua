@@ -97,6 +97,13 @@ function W:SetDuration(d) self.dur=d end
 function W:IsForbidden() return false end
 function W:IsProtected() return false end
 for _,k in ipairs{"CreateTexture","CreateFontString","CreateAnimationGroup","CreateAnimation","CreateMaskTexture"} do W[k]=function(self,_,layer,font,sub) local w=New(k,self); w.layer,w.sub=layer,type(font)=="number" and font or sub; if k=="CreateFontString" then w.isText,w.font=true,type(font)=="string" and font or nil end return w end end
+-- key bindings and the red text in the middle of the screen
+local binds,flash={["SHIFT-H"]="OPENBAGS"},nil
+GetBindingKey=function(cmd) for k,c in pairs(binds) do if c==cmd then return k end end end
+GetBindingText=function(k) return k end; GetBindingAction=function(k) return binds[k] or "" end; GetBindingName=function(c) return c end
+SetBinding=function(k,c) binds[k]=c end; SaveBindings=function() end; GetCurrentBindingSet=function() return 1 end
+local held={}; IsShiftKeyDown=function() return held.shift end; IsControlKeyDown=function() return held.ctrl end; IsAltKeyDown=function() return held.alt end
+UIErrorsFrame={AddMessage=function(_,m) flash=m end}
 function CreateFrame(kind,name,parent,tpl) local f=New(kind,parent); f.tpl=tpl; if tpl=="UICheckButtonTemplate" then f.isCheck=true end if name then _G[name]=f end return f end
 UIParent=New("Frame"); UIParent.w,UIParent.h=1920,1080; UIParent.points={}; function UIParent.Rect() return 0,0,1920,1080 end; UISpecialFrames={}; SlashCmdList={}; StaticPopupDialogs={}; local popup; StaticPopup_Show=function(n) popup=n end; GameTooltip=New("Tip"); ColorPickerFrame=New("Frame")
 max,min,floor=math.max,math.min,math.floor
@@ -110,7 +117,7 @@ RAID_CLASS_COLORS={}; for k,c in pairs(CC) do RAID_CLASS_COLORS[k]={r=c[1],g=c[2
 Settings={RegisterCanvasLayoutCategory=function(p,n) return {GetID=function() return n end,panel=p} end,RegisterAddOnCategory=function(c) Settings.cat=c end,OpenToCategory=function() Settings.cat.panel:Show() end}
 hooksecurefunc=function(name,post) local o=_G[name]; _G[name]=function(...) o(...); post(...) end end
 InCombatLockdown=function() return false end; UnitAffectingCombat=InCombatLockdown; IsResting=InCombatLockdown; UnitIsPVP=InCombatLockdown
-local cvars={nameplateShowEnemies="1",nameplateShowFriendlyPlayers="1"}
+local cvars={nameplateShowAll="1",nameplateShowEnemies="1",nameplateShowFriendlyPlayers="1"}
 C_CVar={GetCVar=function(k) return cvars[k] end,SetCVar=function(k,v) cvars[k]=v end}
 GetNormalizedRealmName=function() return "Forever" end
 CanInspect=function() return false end; CheckInteractDistance=function() return false end; NotifyInspect=function() end

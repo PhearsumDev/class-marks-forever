@@ -192,6 +192,10 @@ function UI.Slider(parent, text, x, y, width, minV, maxV, step, key, unit)
     s:SetHitRectInsets(0, 0, -4, -4)
     if s.SetBackdrop then s:SetBackdrop(SLIDER_BACKDROP) end
     s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+    -- Without a size the game places the thumb as if it had no width, so it
+    -- sits too far right and runs off the end at the top value.
+    local thumb = s:GetThumbTexture()
+    if thumb then thumb:SetSize(32, 32) end
     s:SetMinMaxValues(minV, maxV)
     s:SetValueStep(step)
     s:SetObeyStepOnDrag(true)
@@ -266,4 +270,93 @@ function UI.Tab(parent, text, onClick)
         self.text:SetFontObject(on and "GameFontNormal" or "GameFontHighlight")
     end
     return tab
+end
+
+local MODIFIERS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true, LMETA = true, RMETA = true, UNKNOWN = true }
+local MOUSE = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON5" }
+
+-- Give a binding this key and no other, and save it. nil clears it.
+local function Bind(command, key)
+    if InCombatLockdown() then CM.Print("keys can't change in combat.") return end
+    for _ = 1, 5 do
+        local old = GetBindingKey(command)
+        if not old then break end
+        SetBinding(old)
+    end
+    if key then SetBinding(key, command) end
+    SaveBindings(GetCurrentBindingSet())
+    CM:RefreshOptions()
+end
+
+-- A button that sets a keybind: click it, press a key. Right-click clears.
+function UI.KeyButton(parent, width, command)
+    local b = UI.Box(parent, "Button")
+    b:SetSize(width, 24)
+    b.text = b:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    b.text:SetPoint("CENTER")
+    local waiting = false
+    local function Show()
+        local key = CM.KeyText(command)
+        b.text:SetText(waiting and "Press a key..." or key or "Click to set a key")
+        b.text:SetFontObject((waiting or key) and "GameFontNormal" or "GameFontHighlight")
+        if waiting then
+            b:Paint({ 0.38, 0.08, 0.06 }, { 0.9, 0.7, 0.3 })
+        else
+            b:Paint({ 0.05, 0.04, 0.03 }, key and { 0.7, 0.57, 0.3 } or { 0.85, 0.3, 0.2 })
+        end
+    end
+    local function Wait(on)
+        waiting = on
+        pcall(b.EnableKeyboard, b, on)
+        Show()
+    end
+    local function Take(key)
+        Wait(false)
+        key = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
+        local used = GetBindingAction and GetBindingAction(key)
+        if used and used ~= "" and used ~= command and StaticPopup_Show then
+            local okN, name = pcall(GetBindingName, used)
+            StaticPopupDialogs.CLASSMARKS_KEYUSED = {
+                text = key .. " is already used for:\n" .. (okN and type(name) == "string" and name or used) .. "\n\nUse it for marking healers instead?",
+                button1 = "Use it", button2 = "Cancel", OnAccept = function() Bind(command, key) end,
+                timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+            }
+            StaticPopup_Show("CLASSMARKS_KEYUSED")
+        else
+            Bind(command, key)
+        end
+    end
+    b:RegisterForClicks("AnyUp")
+    b:SetScript("OnClick", function(_, button)
+        if waiting then
+            if MOUSE[button] then Take(MOUSE[button]) else Wait(false) end
+        elseif button == "RightButton" then
+            Bind(command, nil)
+        elseif button == "LeftButton" then
+            if InCombatLockdown() then CM.Print("keys can't change in combat.") else Wait(true) end
+        end
+    end)
+    b:SetScript("OnKeyDown", function(_, key)
+        if not waiting or MODIFIERS[key] then return end
+        if key == "ESCAPE" then Wait(false) else Take(key) end
+    end)
+    b:SetScript("OnHide", function() if waiting then Wait(false) end end)
+    -- Never hold the keyboard once a fight starts.
+    b:RegisterEvent("PLAYER_REGEN_DISABLED")
+    b:RegisterEvent("UPDATE_BINDINGS")
+    b:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" and waiting then Wait(false) elseif not waiting then Show() end
+    end)
+    b:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Click, then press a key")
+        GameTooltip:AddLine("Escape cancels. Right-click clears it.", 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    pcall(b.EnableKeyboard, b, false)
+    OnRefresh(Show)
+    Show()
+    return b
 end

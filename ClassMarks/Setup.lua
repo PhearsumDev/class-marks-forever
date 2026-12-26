@@ -4,7 +4,7 @@
 -- draw on nameplates the game shows, so with nameplates off it looks broken.
 --
 -- Opens on the first login with ClassMarks, and again at login (not on a
--- /reload) when no player nameplates are showing at all, unless the
+-- /reload) when the game is hiding the nameplates icons need, unless the
 -- "remind me" box is cleared. /classmarks setup opens it any time.
 
 local ADDON, CM = ...
@@ -41,17 +41,7 @@ local function InCombat()
     return ok and v == true
 end
 
--- The key bound to a nameplate toggle, as the game would print it ("V").
-local function KeyFor(binding, fallback)
-    local ok, key = pcall(GetBindingKey, binding)
-    if ok and type(key) == "string" and key ~= "" then
-        local okT, text = pcall(GetBindingText, key)
-        text = (okT and type(text) == "string" and text ~= "") and text or key
-        -- "SHIFT-V" reads better as "Shift-V".
-        return (text:gsub("SHIFT", "Shift"):gsub("CTRL", "Ctrl"):gsub("ALT", "Alt"))
-    end
-    return fallback
-end
+local function KeyFor(binding, fallback) return CM.KeyText(binding) or fallback end
 
 -- What has to be on. Each check says whether it's on (true/false, or nil if
 -- this client has no such setting) and how to turn it on.
@@ -63,6 +53,17 @@ local function FriendSetting()
 end
 
 local CHECKS = {
+    {
+        label = "Always show nameplates",
+        detail = function() return "With this off, the game hides most nameplates while you're out of combat." end,
+        state = function()
+            local v = ReadCVar("nameplateShowAll")
+            if v == nil then return nil end
+            return v == "1"
+        end,
+        turnOn = function() return WriteCVar("nameplateShowAll", "1") end,
+        combatLocked = true,
+    },
     {
         label = "Enemy nameplates",
         detail = function() return "Needed for icons on enemy players. Key: " .. KeyFor("NAMEPLATES", "V") .. "." end,
@@ -101,6 +102,22 @@ local CHECKS = {
             CM:Changed()
             return true
         end,
+    },
+    {
+        label = "A key to mark healers",
+        detail = function()
+            local key = CM.KeyText(CM.MARK_KEY)
+            return key and ("Put your mouse over a player and press " .. key .. ".")
+                or "Put your mouse over a player and press it, if ClassMarks missed a healer."
+        end,
+        state = function() return CM.KeyText(CM.MARK_KEY) ~= nil end,
+        button = "Set a key",
+        turnOn = function()
+            CM.HideWelcome()
+            CM:OpenOptions("Healers")
+            return true
+        end,
+        optional = true,
     },
 }
 
@@ -160,7 +177,7 @@ local function Build()
         row.button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
         row.button:SetSize(96, 22)
         row.button:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        row.button:SetText("Turn on")
+        row.button:SetText(check.button or "Turn on")
         row.button:SetScript("OnClick", function()
             if check.combatLocked and InCombat() then return end
             check.turnOn()
@@ -188,7 +205,7 @@ local function Build()
     remind:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 18)
     local remindText = remind:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     remindText:SetPoint("LEFT", remind, "RIGHT", 2, 0)
-    remindText:SetText("Open this at login when no nameplates are on")
+    remindText:SetText("Open this at login when nameplates are hidden")
     remind:SetHitRectInsets(0, -(remindText:GetStringWidth() + 6), 0, 0)
     remind:SetScript("OnClick", function(self)
         CM.db.remindPlates = self:GetChecked() and true or false
@@ -270,12 +287,22 @@ function CM.ShowWelcome()
     frame:Refresh()
 end
 
--- Would any player nameplate show at all?
+function CM.HideWelcome() if frame then frame:Hide() end end
+
+-- Is the game showing the nameplates icons need?
 local function AnyPlates()
+    if ReadCVar("nameplateShowAll") == "0" then return false end
     local enemy = ReadCVar("nameplateShowEnemies")
     local _, friend = FriendSetting()
     if enemy == nil and friend == nil then return true end   -- can't tell: don't nag
     return enemy == "1" or friend == "1"
+end
+
+-- What's stopping icons from showing, for the warning in the options.
+function CM.SetupProblem()
+    if ReadCVar("nameplateShowAll") == "0" or ReadCVar("nameplateShowEnemies") == "0" or not AnyPlates() then
+        return "The game is hiding some nameplates"
+    end
 end
 
 -- At login: first time ever, or (initial login only) nothing could show.

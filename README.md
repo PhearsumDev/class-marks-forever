@@ -12,7 +12,7 @@ ClassMarks is a World of Warcraft: Forever addon that puts each player's class, 
 - **Healers highlighted:** red for enemies and green for friends, or any colours you like
 - **Battleground healers:** the game hides enemy specs there, so ClassMarks works out who's healing from the order of the scoreboard
 - **Mark only who you care about:** everyone, healers only or nobody, set separately for enemies, your group and other friendly players
-- **A healer list you can correct:** mark or unmark your target with a button
+- **Mark healers yourself:** put your mouse over a player and press your healer key, and fix the list whenever it's wrong
 - **Live preview:** drag any icon to move it, with a separate arrangement for tanks, healers and DPS
 - **Works with other nameplates:** Blizzard's own, Plater, ElvUI and NaowhUI
 - **Tooltips:** spec and role when you hover a player
@@ -32,6 +32,7 @@ ClassMarks is a World of Warcraft: Forever addon that puts each player's class, 
 | `/classmarks on`, `/classmarks off` | switch ClassMarks on or off |
 | `/classmarks all`, `/classmarks target` | icons on everyone, or only your target |
 | `/classmarks healersonly` | icons on healers and nobody else |
+| `/classmarks key` | set the key that marks healers |
 | `/classmarks healer`, `/classmarks nothealer` | mark your target as a healer, or as not one |
 | `/classmarks unmark` | go back to working your target out |
 | `/classmarks healers` | list the healers spotted this battleground |
@@ -60,6 +61,7 @@ ClassMarks is plain Lua with no libraries. The addon is in `ClassMarks/`:
 | `Options.lua`, `Widgets.lua` | the options tabs, and the controls they're built from |
 | `Preview.lua` | the live preview and dragging icons |
 | `Setup.lua` | the setup check |
+| `Bindings.xml` | the healer key, for the game's Keybindings page |
 
 The tests run the addon's real code against a small stand-in for the game:
 

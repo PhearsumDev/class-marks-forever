@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="CLASSMARKS_MARKHEALER" category="ClassMarks">
+		ClassMarks_ToggleHealer()
+	</Binding>
+</Bindings>

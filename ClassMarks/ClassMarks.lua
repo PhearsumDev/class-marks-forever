@@ -99,7 +99,7 @@ CM.DEFAULTS = {
     alwaysTarget  = true,   -- your target gets icons whatever its kind is set to
     npcs          = false,  -- NPCs report a class too, but beasts come back as Warrior
     neutralBars   = false,  -- give unflagged players of the other faction a nameplate
-    remindPlates  = true,   -- open the setup check at login when no nameplates are on
+    remindPlates  = true,   -- open the setup check at login when the game hides nameplates
     tooltipSpec   = true,   -- a spec and role line in player tooltips
     -- Where
     hideResting   = false,  -- hide while resting (cities and inns)
@@ -1420,6 +1420,66 @@ function CM:MarkHealer(value)
     Print(name .. (value and " marked as a healer." or (value == false and " marked as not a healer." or ": back to working it out.")))
 end
 
+-- The key for marking healers. Bindings.xml adds it to the game's own
+-- Keybindings page; the Healers tab can set it too.
+BINDING_NAME_CLASSMARKS_MARKHEALER = "Mark or unmark a healer (mouse over them)"
+CM.MARK_KEY = "CLASSMARKS_MARKHEALER"
+
+-- A binding's key as the game would print it ("Shift-V"), or nil.
+function CM.KeyText(binding)
+    if type(GetBindingKey) ~= "function" then return end
+    local ok, key = pcall(GetBindingKey, binding)
+    if not ok or type(key) ~= "string" or key == "" then return end
+    local okT, text = pcall(GetBindingText, key)
+    text = (okT and type(text) == "string" and text ~= "") and text or key
+    return (text:gsub("SHIFT", "Shift"):gsub("CTRL", "Ctrl"):gsub("ALT", "Alt"))
+end
+
+-- In the middle of the screen, where it's seen mid-fight.
+local function Flash(msg, good)
+    if not (UIErrorsFrame and UIErrorsFrame.AddMessage
+        and pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, msg, good and 0.4 or 1, good and 1 or 0.82, good and 0.5 or 0)) then
+        Print(msg)
+    end
+end
+
+-- The key itself: flips whoever your mouse is over, or else your target,
+-- between healer and not, whatever ClassMarks thought of them before.
+function CM:ToggleHealer()
+    local db = self.db
+    if not db then return end
+    local unit = (Test(UnitIsPlayer, "mouseover") and "mouseover") or (Test(UnitIsPlayer, "target") and "target")
+    if not unit then Flash("Put your mouse over a player first, then press the key.") return end
+    local key, name = UnitKeys(unit), ListName(unit)
+    if not (key and name) then Flash("The game won't say who that is.") return end
+    local group = Get(UnitGroupRolesAssigned, unit)
+    if group and ROLE_TEX[group] then Flash(name .. "'s role comes from your group.") return end
+    local token = ClassToken(unit)
+    local was = RoleFor(unit, token) == "HEALER"
+    if not was and token and not HEALER_CLASS[token] then Flash(name .. "'s class can't heal, so they weren't marked.") return end
+    -- Drop any old mark first: if that alone flips them, no new one's needed.
+    db.marked[key] = nil
+    if (RoleFor(unit, token) == "HEALER") == was then
+        db.marked[key] = { h = not was, c = token, t = Stamp(), n = name }
+    end
+    self:Changed()
+    Flash(name .. (was and " is no longer marked as a healer." or " is marked as a healer."), not was)
+end
+function ClassMarks_ToggleHealer() Safe(CM.ToggleHealer, CM) end
+
+-- The first battleground: say how to mark a healer, once.
+local function HealerTip()
+    local db = CM.db
+    if not db or db.keyTipSeen or InstanceKind() ~= "pvp" then return end
+    db.keyTipSeen = true
+    if not (C_Timer and C_Timer.After) then return end
+    C_Timer.After(6, function()
+        local key = CM.KeyText(CM.MARK_KEY)
+        Print(key and ("see an enemy healing? Put your mouse over them and press |cffffd200" .. key .. "|r to mark them.")
+            or "see an enemy healing? You can set a key to mark them: type |cffffd200/classmarks key|r.")
+    end)
+end
+
 -- key: a squashed name, or nil for everyone.
 function CM:ForgetHealer(key)
     if key then
@@ -1491,7 +1551,7 @@ local handlers = {
     NAME_PLATE_UNIT_ADDED   = Added,
     NAME_PLATE_UNIT_REMOVED = Removed,
     PLAYER_TARGET_CHANGED   = function() CM:UpdateAll(); PumpInspects(true) end,
-    PLAYER_ENTERING_WORLD   = function() NewMatch(); Safe(CM.SyncFriendPlates, CM); Rescan(); MatchEnded() end,
+    PLAYER_ENTERING_WORLD   = function() HealerTip(); NewMatch(); Safe(CM.SyncFriendPlates, CM); Rescan(); MatchEnded() end,
     PVP_MATCH_COMPLETE      = MatchEnded,
     ADDON_RESTRICTION_STATE_CHANGED = MatchEnded,
     UPDATE_BATTLEFIELD_SCORE = function() if ReadScoreboard() then CM:UpdateAll() end end,
@@ -1577,6 +1637,13 @@ local function TooltipLine(tooltip)
     local tree = token and TreeFor(unit)
     local t = tree and TREES[token] and TREES[token][tree]
     local role, sure = RoleFor(unit, token)
+    -- In battlegrounds, say what the healer key would do to them.
+    local key = InstanceKind() == "pvp" and CM.KeyText(CM.MARK_KEY)
+    local group = key and Get(UnitGroupRolesAssigned, unit)
+    if key and not (group and ROLE_TEX[group]) and (role == "HEALER" or not token or HEALER_CLASS[token]) then
+        tooltip:AddLine(key .. (role == "HEALER" and ": not a healer" or ": mark as a healer"), 0.6, 0.6, 0.6)
+        if tooltip.Show then tooltip:Show() end
+    end
     if not (t or role) then return end
     local parts = {}
     if t then parts[#parts + 1] = "|T" .. ICONS .. t[3] .. ":14:14:0:0:64:64:5:59:5:59|t " .. t[1] end
@@ -1646,6 +1713,8 @@ SlashCmdList.CLASSMARKS = function(msg)
         CM:MarkHealer(false)
     elseif cmd == "unmark" then
         CM:MarkHealer(nil)
+    elseif cmd == "key" then
+        CM:OpenOptions("Healers")
     elseif cmd == "healersonly" then
         local on = not CM:IsWho("healers", "healers", "healers", false)
         if on then CM:SetWho("healers", "healers", "healers", false) else CM:SetWho("all", "all", "all", true) end
@@ -1761,6 +1830,6 @@ SlashCmdList.CLASSMARKS = function(msg)
                 .. (own and own ~= Field(plate, "UnitFrame") and " (nameplate addon detected)" or ""))
         end
     else
-        Print("/classmarks opens options. Also: on, off, all, target, role, npc, size <16-64>, offset <-20-60>, healersonly, healer, nothealer, unmark, healers, forget, setup, neutral, anchor, debug, reset")
+        Print("/classmarks opens options. Also: on, off, all, target, role, npc, size <16-64>, offset <-20-60>, healersonly, key, healer, nothealer, unmark, healers, forget, setup, neutral, anchor, debug, reset")
     end
 end

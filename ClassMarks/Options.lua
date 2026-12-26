@@ -78,7 +78,7 @@ local function BuildIcons(page)
     UI.Slider(c, "Icon size", 0, 0, 270, 16, 64, 2, "size", " px")
     UI.Slider(c, "Height above the name", 305, 0, 270, -20, 60, 2, "offset", " px")
     local target = UI.Slider(c, "Your target's icons", 0, -39, 270, 100, 200, 5, "targetScale", "%")
-    UI.Slider(c, "Everyone else while you have a target", 305, -39, 270, 10, 100, 5, "otherAlpha", "%")
+    UI.Slider(c, "Others while you have a target", 305, -39, 270, 10, 100, 5, "otherAlpha", "%")
 
     local where
     where, c = UI.Section(page, "Position", 26, size)
@@ -98,7 +98,8 @@ end
 -- Healers: how they stand out, and who's on file
 ---------------------------------------------------------------------------
 
-local ROWS = 7
+local ROWS = 6
+local KEY_H = 30     -- the healer key's line, above the list
 
 local function Ago(t)
     local days = math.floor(((time and time() or 0) - t) / 86400)
@@ -112,28 +113,30 @@ local function Why(e)
 end
 
 local function BuildKnown(page, above)
-    local known, c = UI.Section(page, "Known healers", 44 + ROWS * 22, above)
+    local known, c = UI.Section(page, "Known healers", KEY_H + 44 + ROWS * 22, above)
+    UI.Text(c, "Healer key: marks who your mouse is over, or unmarks them.", 0, -7)
+    UI.KeyButton(c, 160, CM.MARK_KEY):SetPoint("TOPRIGHT", 0, -1)
     local no = UI.Button(known, "Target isn't a healer", 150, function() CM:MarkHealer(false) end)
     no:SetPoint("TOPRIGHT", -14, -5)
     local yes = UI.Button(known, "Target is a healer", 140, function() CM:MarkHealer(true) end)
     yes:SetPoint("RIGHT", no, "LEFT", -6, 0)
 
     local head = CreateFrame("Frame", nil, c)
-    head:SetPoint("TOPLEFT")
+    head:SetPoint("TOPLEFT", 0, -KEY_H)
     head:SetSize(INNER, 16)
     UI.Text(head, "Player", 0, -2, "GameFontDisableSmall")
     UI.Text(head, "Class", 170, -2, "GameFontDisableSmall")
     UI.Text(head, "Why", 260, -2, "GameFontDisableSmall")
 
-    local empty = UI.Text(c, "No healers yet. Mark your target with the buttons above, or play a battleground and they'll fill in.", 0, -52, "GameFontDisable", INNER)
+    local empty = UI.Text(c, "No healers yet. Mark one with the key above, or play a battleground.", 0, -KEY_H - 52, "GameFontDisable", INNER)
     empty:SetJustifyH("CENTER")
 
     local first = 0   -- how many are scrolled past
     local rows, Refresh = {}, nil
     for i = 1, ROWS do
         local row = CreateFrame("Frame", nil, c)
-        row:SetPoint("TOPLEFT", 0, -17 - (i - 1) * 22)
-        row:SetPoint("TOPRIGHT", 0, -17 - (i - 1) * 22)
+        row:SetPoint("TOPLEFT", 0, -KEY_H - 17 - (i - 1) * 22)
+        row:SetPoint("TOPRIGHT", 0, -KEY_H - 17 - (i - 1) * 22)
         row:SetHeight(22)
         local line = row:CreateTexture(nil, "BACKGROUND")
         line:SetColorTexture(1, 1, 1, 0.07)
@@ -152,7 +155,7 @@ local function BuildKnown(page, above)
         rows[i] = row
     end
 
-    local note = UI.Text(c, "Battleground healers drop off after 14 days. Your marks stay.", 0, -28 - ROWS * 22, "GameFontDisableSmall")
+    local note = UI.Text(c, "Battleground healers drop off after 14 days. Your marks stay.", 0, -KEY_H - 28 - ROWS * 22, "GameFontDisableSmall")
     local forget = UI.Button(c, "Forget all", 80, function()
         if StaticPopup_Show then StaticPopup_Show("CLASSMARKS_FORGET") else CM:ForgetHealer() end
     end)
@@ -214,22 +217,15 @@ end
 ---------------------------------------------------------------------------
 
 local function BuildMore(page)
-    local extras, c = UI.Section(page, "Extras", 100)
+    local extras, c = UI.Section(page, "Extras", 126)
     UI.Toggle(c, "Spec and role in player tooltips", nil, 0, 0, "tooltipSpec")
     UI.Toggle(c, "Icons on NPCs too", "The game reports most beasts as Warriors, so expect some odd ones.", 0, -26, "npcs")
     UI.Toggle(c, "Nameplates for unflagged players of the other faction",
         "The game normally gives them none. Your own faction and friendly NPCs still won't get one.", 0, -64, "neutralBars")
-
-    local setup
-    setup, c = UI.Section(page, "Icons not showing?", 62, extras)
-    UI.Text(c, "Setup check", 0, -2)
-    UI.Text(c, "Shows which game settings the icons need, and turns them on for you.", 0, -18, "GameFontDisableSmall")
-    local open = UI.Button(c, "Open setup check", 140, function() CM.ShowWelcome() end)
-    open:SetPoint("TOPRIGHT", 0, -4)
-    UI.Toggle(c, "Open it at login when no nameplates are on", nil, 0, -38, "remindPlates")
+    UI.Toggle(c, "Open the setup check at login when nameplates are hidden", nil, 0, -102, "remindPlates")
 
     local again
-    again, c = UI.Section(page, "Start again", 32, setup)
+    again, c = UI.Section(page, "Start again", 32, extras)
     UI.Text(c, "Reset to defaults", 0, -2)
     UI.Text(c, "Every setting and your icon arrangements. Known healers are kept.", 0, -18, "GameFontDisableSmall")
     local reset = UI.Button(c, "Reset", 140, function()
@@ -277,6 +273,9 @@ local function BuildPanel()
     enable:SetScript("OnClick", function(self) UI.Set("enabled", self:GetChecked() and true or false) end)
     OnRefresh(function() enable:SetChecked(CM.db.enabled) end)
 
+    local check = UI.Button(p, "Setup check", 110, function() CM.ShowWelcome() end)
+    check:SetPoint("RIGHT", label, "LEFT", -14, 0)
+
     local preview = CM.BuildPreview(p)
     preview:SetPoint("TOPLEFT", 12, -36)
     preview:SetPoint("TOPRIGHT", -12, -36)
@@ -308,6 +307,24 @@ local function BuildPanel()
         t[2](page)
     end
 
+    -- Across from the tabs: a warning while the game hides nameplates.
+    local warning = p:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    warning:SetPoint("BOTTOMRIGHT", pane, "TOPRIGHT", -4, 8)
+    warning:SetTextColor(1, 0.4, 0.3)
+    local function Warn()
+        local problem = CM.SetupProblem and CM.SetupProblem()
+        warning:SetText(problem and (problem .. ". Press Setup check.") or "")
+    end
+    OnRefresh(Warn)
+    local since = 0
+    p:SetScript("OnUpdate", function(_, dt)   -- the setup check may fix it while this is open
+        since = since + dt
+        if since > 0.5 then since = 0; Warn() end
+    end)
+
+    function p:SelectTab(name)
+        for i, tab in ipairs(tabs) do if tab.text:GetText() == name then Select(i) end end
+    end
     p:SetScript("OnShow", UI.RefreshAll)
     Select(1)
     local function reset() CM:ResetToDefaults() end
@@ -335,7 +352,9 @@ function CM:RefreshOptions()
     if panel and panel:IsShown() then UI.RefreshAll() end
 end
 
-function CM:OpenOptions()
+-- name: a tab to open on, or nil to leave it where it was.
+function CM:OpenOptions(name)
+    if name and panel then panel:SelectTab(name) end
     if InCombatLockdown() then
         if not pendingOpen then
             pendingOpen = true

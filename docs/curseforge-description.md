@@ -19,7 +19,7 @@ Set enemies, your group and other friendly players to Everyone, Healers only or 
 
 The game hides enemy specs from addons in battlegrounds. ClassMarks works out who's healing from the order of the scoreboard, which takes about two minutes of fighting. A ? on the healer icon means likely, not certain. When the match ends it notes who really healed, so for the next two weeks they're flagged as soon as you see them.
 
-Got one wrong? Target them and press a button to mark them as a healer, or as not one.
+Missed one, or got one wrong? Set a healer key, put your mouse over the player and press it. Press it again to undo.
 
 ## How spec and role are worked out
 
@@ -30,11 +30,11 @@ Got one wrong? Target them and press a button to mark them as a healer, or as no
 
 ## Make it yours
 
-A live preview shows your settings on an enemy healer, an enemy DPS, your healer and your tank. Drag any icon to move it. Tanks, healers and DPS each keep their own arrangement.
+A live preview shows your settings on an enemy healer, an enemy DPS, your healer, your tank and your DPS. Drag any icon to move it. Tanks, healers and DPS each keep their own arrangement.
 
 ## Good to know
 
-- **Icons need nameplates.** A setup check on your first login shows what has to be on, and turns it on for you. Friendly players need friendly nameplates (Shift+V)
+- **Icons need nameplates.** The game's "Always Show Nameplates" setting has to be on, or most players have no nameplate out of combat. A setup check on your first login shows what's missing, with a button to turn it on. Friendly players need friendly nameplates (Shift+V)
 - **Plater, ElvUI and NaowhUI:** the icons sit beside the health bar, clear of buffs. Change it under Icons > Position
 - **Your scoreboard:** ClassMarks re-sorts it while it's closed, then puts your tab and sorting back when you open it. Turn that off with Healers > Spot battleground healers
 - **Spec names are in English** for now

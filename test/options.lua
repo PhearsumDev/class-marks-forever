@@ -34,11 +34,11 @@ CM:Changed(); tab("Healers"); checkFit("Healers with a full list")
 ok(true,"nothing overflows or overlaps on any tab")
 
 -- the healer list
-ok(find("Some Body") and find("oldmark") and find("1-7 of 25"),"list: your marks first, then a page at a time")
-find(">"):Click(); ok(find("8-14 of 25"),"list: next page"); for _=1,9 do find(">"):Click() end
-ok(find("22-25 of 25"),"list: stops at the last page"); find("Remove"):Click(); ok(find("22-24 of 24"),"list: Remove takes one off")
+ok(find("Some Body") and find("oldmark") and find("1-6 of 25"),"list: your marks first, then a page at a time")
+find(">"):Click(); ok(find("7-12 of 25"),"list: next page"); for _=1,9 do find(">"):Click() end
+ok(find("25-25 of 25"),"list: stops at the last page"); find("Remove"):Click(); ok(find("19-24 of 24"),"list: Remove takes one off")
 find("Forget all"):Click(); ok(popup=="CLASSMARKS_FORGET" and #CM:KnownHealers()==24,"Forget all asks first")
-StaticPopupDialogs.CLASSMARKS_FORGET.OnAccept(); ok(#CM:KnownHealers()==0 and find("No healers yet. Mark your target with the buttons above, or play a battleground and they'll fill in."),"...then clears the list")
+StaticPopupDialogs.CLASSMARKS_FORGET.OnAccept(); ok(#CM:KnownHealers()==0 and find("No healers yet. Mark one with the key above, or play a battleground."),"...then clears the list")
 plate("nameplate1",{name="Zap Zap",c="SHAMAN",f=0}); target="nameplate1"
 find("Target is a healer"):Click(); ok(CM.db.marked.zapzap.h==true and find("Zap Zap") and find("Shaman"),"Target is a healer: marked and listed")
 ok(mark("nameplate1").alert.shown,"...and flagged on their nameplate")
@@ -74,7 +74,10 @@ for _,place in ipairs{"auto","custom"} do for _,specName in ipairs{false,true} d
   CM.TREES.PRIEST[2][1]="Restoration"; CM:Changed()
   local pn; for _,f in ipairs(all) do if f._text=="Enemy healer" then pn=f end end
   local a,b=where(sample,pn),where(real,plates.nameplate1.UnitFrame.name)
-  if a~=b then error(("%s, size %d, preview and nameplate differ:\n%s\n%s"):format(place,size,a,b)) end
+  local an,bn,same={},{},a:gsub("[-%d.]+","")==b:gsub("[-%d.]+","")
+  for n in a:gmatch("[-%d.]+") do an[#an+1]=tonumber(n) end for n in b:gmatch("[-%d.]+") do bn[#bn+1]=tonumber(n) end
+  for i,n in ipairs(an) do same=same and bn[i] and math.abs(n-bn[i])<.25 end   -- the preview may be scaled, so allow for rounding
+  if not same then error(("%s, size %d, preview and nameplate differ:\n%s\n%s"):format(place,size,a,b)) end
 end end end
 CM.TREES.PRIEST[2][1]="Holy"; ok(true,"preview matches the nameplate: auto and custom, with and without spec names, three sizes")
 
@@ -99,13 +102,33 @@ local after=CM.db.layout.HEALER.class; ok(math.abs(after.x-bx-.5)<.06 and math.a
 ok(CM.db.layout.TANK.class.x~=after.x,"...without moving the tank's")
 tab("Icons"); find("Reset arrangement"):Click(); ok(CM.db.layout.HEALER.class.x==CM.DEFAULTS.layout.HEALER.class.x,"Reset arrangement")
 
+-- the key for marking healers
+tab("Healers"); local kb=find("Click to set a key"); kb:Click(); find("Press a key...")
+kb.scripts.OnKeyDown(kb,"LSHIFT"); held.shift=true; kb.scripts.OnKeyDown(kb,"H"); ok(popup=="CLASSMARKS_KEYUSED" and binds["SHIFT-H"]=="OPENBAGS","a key that's taken asks first")
+StaticPopupDialogs.CLASSMARKS_KEYUSED.OnAccept(); held.shift=nil; ok(binds["SHIFT-H"]=="CLASSMARKS_MARKHEALER" and find("Shift-H"),"...then takes it over")
+kb:Click(); kb.scripts.OnKeyDown(kb,"ESCAPE"); ok(find("Shift-H"),"Escape keeps the old key"); kb:Click(); kb.scripts.OnKeyDown(kb,"F6"); ok(binds.F6=="CLASSMARKS_MARKHEALER" and not binds["SHIFT-H"] and find("F6"),"a new key replaces the old one")
+kb:Click(); kb:Click("Button4"); ok(binds.BUTTON4 and not binds.F6,"extra mouse buttons work"); kb:Click("RightButton"); ok(not binds.BUTTON4 and find("Click to set a key"),"right-click clears it")
+kb:Click(); kb.scripts.OnEvent(kb,"PLAYER_REGEN_DISABLED"); find("Click to set a key"); ok(true,"a fight starting lets go of the keyboard")
+SlashCmdList.CLASSMARKS("on"); CM.db.marked={}; CM.db.healers={}; target="nameplate2"
+people.mouseover={name="Zap Zap",c="SHAMAN",f=0}; CM.db.roleCache["GUID-Zap Zap"]=nil
+ClassMarks_ToggleHealer(); ok(CM.db.marked.zapzap and CM.db.marked.zapzap.h==true and flash=="Zap Zap is marked as a healer.","key: marks whoever the mouse is over, not the target")
+ClassMarks_ToggleHealer(); ok(CM.db.marked.zapzap==nil and flash=="Zap Zap is no longer marked as a healer.","key: again takes it off")
+CM.db.healers.zapzap={h=true,c="SHAMAN",t=epoch,n="Zap Zap"}; ClassMarks_ToggleHealer(); ok(CM.db.marked.zapzap.h==false,"key: on someone ClassMarks flagged itself, says they're not one")
+ClassMarks_ToggleHealer(); ok(CM.db.marked.zapzap==nil and CM.db.healers.zapzap,"key: and back"); people.mouseover=nil
+ClassMarks_ToggleHealer(); ok(CM.db.marked.pewpew==nil and flash:find("can't heal"),"key: falls back to your target, and won't mark a Hunter"); target=nil
+ClassMarks_ToggleHealer(); ok(flash:find("mouse over a player"),"key: with nobody there, says what to do")
+
 -- everything else still does something
 for _,t in ipairs{"Who","Icons","Healers","More"} do tab(t); for i=1,#all do local f=all[i]; if rawget(f,"isCheck") and within(f,panel) and f:IsVisible() then f:Click(); f:Click() end end end
 tab("Icons"); for _,p in ipairs{{"Above","above"},{"Left","left"},{"Right","right"},{"Custom","custom"},{"Auto","auto"}} do find(p[1]):Click(); assert(CM.db.placement==p[2]) end
 tab("Who"); for _,p in ipairs{{"In combat","in"},{"Out of combat","out"},{"Always","always"}} do find(p[1]):Click(); assert(CM.db.combat==p[2]) end
 for _,f in ipairs(all) do if f.kind=="Slider" then f:SetValue(f.hi); f:SetValue(f.lo) end end
 ok(CM.db.size==16 and CM.db.otherAlpha==10,"every checkbox, choice and slider works")
-tab("More"); find("Open setup check"):Click(); ok(ClassMarksWelcome:IsShown(),"setup check opens")
+for _,t in ipairs{"Who","Icons","Healers","More"} do tab(t); find("Setup check") end
+find("Setup check"):Click(); ok(ClassMarksWelcome:IsShown(),"setup check opens from the top of any tab")
+cvars.nameplateShowAll="0"; CM:Changed(); find("The game is hiding some nameplates. Press Setup check."); checkFit("with the warning up"); ClassMarksWelcome:Refresh(); find("Turn on"):Click(); ok(cvars.nameplateShowAll=="1","it spots Always show nameplates being off, warns, and turns it on")
+CM:Changed(); for _,f in ipairs(all) do assert(f._text~="The game is hiding some nameplates. Press Setup check.") end; ok(true,"...and the warning goes")
+find("Set a key"):Click(); ok(not ClassMarksWelcome:IsShown() and find("Known healers"),"Set a key goes to the Healers tab"); CM.ShowWelcome(); tab("More")
 cvars.nameplateShowEnemies="0"; ClassMarksWelcome:Refresh(); find("Turn on"):Click(); ok(cvars.nameplateShowEnemies=="1","...and turns nameplates on")
 for _,f in ipairs(all) do if within(f,ClassMarksWelcome) and f.isText and f:IsVisible() and f._text then local a,b=box(f),box(ClassMarksWelcome); assert(a.l>=b.l and a.r<=b.r and a.b>=b.b,"setup check: "..f._text) end end
 find("Reset"):Click(); ok(popup=="CLASSMARKS_RESET","Reset asks first"); CM.db.marked.keepme={h=true}; StaticPopupDialogs.CLASSMARKS_RESET.OnAccept()

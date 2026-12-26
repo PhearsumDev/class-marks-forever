@@ -11,6 +11,7 @@ local SAMPLES = {
     { label = "Enemy DPS",    class = "MAGE",    tree = 3, role = "DAMAGER", who = "whoEnemy", enemy = true },
     { label = "Your healer",  class = "DRUID",   tree = 3, role = "HEALER",  who = "whoGroup" },
     { label = "Your tank",    class = "WARRIOR", tree = 3, role = "TANK",    who = "whoGroup" },
+    { label = "Your DPS",     class = "ROGUE",   tree = 2, role = "DAMAGER", who = "whoGroup" },
 }
 local BAR_W, BAR_H = 100, 8
 local NAME_TOP = 6 + BAR_H + 3 + 12   -- the top of the name, from the bottom of the preview
