@@ -1,0 +1,26 @@
+name: Something's wrong
+description: ClassMarks isn't doing what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What happened, what you expected, and where you were (open world, battleground, dungeon). A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: debug
+    attributes:
+      label: What /classmarks debug says
+      description: Target the player with the wrong or missing icons, type /classmarks debug, and copy or screenshot what it prints. It can include their name, so cover that up if you'd rather not share it.
+  - type: input
+    id: version
+    attributes:
+      label: ClassMarks version
+      description: It's at the top of the ClassMarks options.
+  - type: textarea
+    id: others
+    attributes:
+      label: Other addons and errors
+      description: Anything that changes your nameplates (Plater, ElvUI, NaowhUI), and the text of any Lua error.

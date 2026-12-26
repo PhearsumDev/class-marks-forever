@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: |cffe8c25aClass|r|cfff2ead8Marks|r
+## Notes: Class, spec and role icons above nameplates, with healers highlighted. Type /classmarks.
+## Author: Nick
+## Version: 1.9.0
+## SavedVariables: ClassMarksDB
+## IconTexture: Interface\AddOns\ClassMarks\Media\icon
+## AddonCompartmentFunc: ClassMarks_OpenOptions
+## Category: Interface Enhancements
+
+Icons.lua
+ClassMarks.lua
+Widgets.lua
+Preview.lua
+Options.lua
+Setup.lua
